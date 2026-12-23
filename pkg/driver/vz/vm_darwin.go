@@ -117,6 +117,9 @@ func (s *startSignals) fail(err error) {
 }
 
 func startVM(ctx context.Context, inst *limatype.Instance, sshLocalPort int, onVsockEvent func(*events.VsockEvent)) (vm *virtualMachineWrapper, waitSSHLocalPortAccessible <-chan any, errCh chan error, err error) {
+	if len(inst.Config.Networks) != 0 || limayaml.HostLoopbackEnabled(inst.Config) || limayaml.HostResolverEnabled(inst.Config) {
+		return nil, nil, nil, errors.New("cc-sandbox requires a single isolated NIC with hostLoopback and hostResolver disabled")
+	}
 	usernetClient, stopUsernet, err := startUsernet(ctx, inst)
 	if err != nil {
 		return nil, nil, nil, err
