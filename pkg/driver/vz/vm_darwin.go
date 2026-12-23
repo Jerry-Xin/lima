@@ -140,8 +140,11 @@ func startVM(ctx context.Context, inst *limatype.Instance, sshLocalPort int, onV
 
 	wrapper := &virtualMachineWrapper{VirtualMachine: machine, stopped: false}
 	signals := newStartSignals()
+	memoryCtx, stopMemory := context.WithCancel(ctx)
+	var memoryOnce sync.Once
 
 	go func() {
+		defer stopMemory()
 		// Handle errors via errCh and handle stop vm during context close
 		defer func() {
 			retainedFDs.CloseAll()
@@ -170,6 +173,9 @@ func startVM(ctx context.Context, inst *limatype.Instance, sshLocalPort int, onV
 						break
 					}
 					logrus.Info("[VZ] - vm state change: running")
+					if inst.Name == "cc-sandbox" && *inst.Config.Memory == "4GiB" {
+						memoryOnce.Do(func() { go sandboxBalloon(memoryCtx, machine, inst.Dir) })
+					}
 
 					go func() {
 						defer signals.markSSHPortAccessible()
