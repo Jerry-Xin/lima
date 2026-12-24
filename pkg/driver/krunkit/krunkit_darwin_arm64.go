@@ -51,7 +51,6 @@ func Cmdline(inst *limatype.Instance) (*exec.Cmd, error) {
 
 		// First virtio-blk device is the boot disk
 		"--device", fmt.Sprintf("virtio-blk,path=%s,format=raw", filepath.Join(inst.Dir, filenames.Disk)),
-		"--device", fmt.Sprintf("virtio-blk,path=%s", filepath.Join(inst.Dir, filenames.CIDataISO)),
 		"--device", fmt.Sprintf("virtio-vsock,port=%d,socketURL=%s,connect", vSockPort, filepath.Join(inst.Dir, filenames.GuestAgentSock)),
 	}
 
@@ -80,6 +79,10 @@ func Cmdline(inst *limatype.Instance) (*exec.Cmd, error) {
 			args = append(args, "--device", fmt.Sprintf("virtio-blk,path=%s,format=raw", extraDiskPath))
 		}
 	}
+
+	// Lima assigns /dev/vdb to the first data disk. Keep the seed ISO
+	// after all data disks so cloud-init mounts the intended partition.
+	args = append(args, "--device", fmt.Sprintf("virtio-blk,path=%s", filepath.Join(inst.Dir, filenames.CIDataISO)))
 
 	// Network commands
 	networkArgs, err := buildNetworkArgs(inst)
